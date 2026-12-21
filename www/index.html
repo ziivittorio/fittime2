@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>FitTimer</title>
+<style>
+:root{--bg:#111;--fg:#f2f2f2;--card:#1e1e1e;--mut:#999;--ac:#63a4ee;--bd:#333;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px system-ui,-apple-system,Roboto,sans-serif}
+#m{max-width:560px;margin:0 auto;padding:14px 14px 80px}
+h1{font-size:22px;margin:6px 0 12px}h3{margin:14px 0 6px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;margin:10px 0}
+.mut{color:var(--mut);font-size:13px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+button{font:inherit;padding:10px 14px;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--fg)}
+button.pri{background:var(--ac);color:#111;border-color:var(--ac)}
+input[type=text],input[type=number],textarea{font:inherit;padding:8px;border-radius:8px;border:1px solid var(--bd);background:var(--bg);color:var(--fg);width:100%}
+input[type=number]{width:70px}input[type=color]{width:44px;height:38px;padding:2px;border:1px solid var(--bd);border-radius:8px;background:none}
+.ph{display:flex;gap:6px;align-items:center;margin:6px 0;flex-wrap:wrap}.ph input[type=text]{flex:1;min-width:90px}
+#nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:#1a1a1a;border-top:1px solid var(--bd);padding-bottom:env(safe-area-inset-bottom,0px)}
+#nav button{flex:1;border:0;border-radius:0;background:none;padding:10px 4px;font-size:22px;line-height:1.1}#nav small{font-size:11px;display:block}#nav .on{color:var(--ac);font-weight:700}
+.play{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center;color:#fff;padding:calc(16px + env(safe-area-inset-top,0px)) 20px calc(14px + env(safe-area-inset-bottom,0px))}
+.big{font-size:clamp(4rem,24vw,10rem);font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.play button{background:rgba(255,255,255,.22);color:#fff;border:2px solid #fff;font-size:22px;padding:16px 36px}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.cal div{padding:10px 0;border-radius:8px;font-size:14px}.cal .d{background:var(--card);border:1px solid var(--bd)}
+.cal .has{background:var(--ac);color:#fff}.cal .sel{outline:2px solid var(--fg)}
+.go{width:48px;height:48px;border-radius:50%;border:0;color:#fff;font-size:18px;padding:0;flex:none}
+.fab{width:58px;height:58px;border-radius:50%;background:var(--ac);color:#111;font-size:32px;border:0;padding:0}
+.chip{padding:6px 18px;border-radius:99px;font-size:22px;font-weight:700}
+.play .cont{background:var(--ac);color:#111;border-color:var(--ac);font-weight:800;margin-top:14px;width:min(92vw,560px);font-size:34px;height:300px;padding:0;line-height:1;border-radius:20px}
+.tt{text-align:center;font-size:20px;color:#999;margin-bottom:10px}.tt b{color:#fff;font-variant-numeric:tabular-nums}
+.play button.red{background:#c92a2a;border:2px solid #fff;color:#fff;font-size:18px;padding:12px 22px}
+.bar2{position:fixed;left:18px;right:18px;bottom:calc(84px + env(safe-area-inset-bottom,0px));display:flex;justify-content:space-between;align-items:center;pointer-events:none}.bar2 button{pointer-events:auto}
+button.red{background:#c92a2a;color:#fff;border-color:#c92a2a}.ex{font-size:18px;padding:14px 26px;border-radius:99px}
+.ov{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;padding:20px}.dlg{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:20px;text-align:center;max-width:380px;width:100%}
+.top{width:100%;display:flex;flex-direction:column;align-items:stretch}
+.mid{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:12px;padding-top:3vh;width:100%}
+.bot{display:flex;justify-content:space-between;width:100%}
+.play button.red.sm{font-size:13px;padding:6px 12px;border-width:1px}
+.pbar{position:relative;width:100%;height:min(36vw,220px);border:4px solid;border-radius:26px;overflow:hidden;background:#1e1e1e;display:grid;place-items:center}.pbar #bar{position:absolute;left:0;top:0;bottom:0;width:100%;opacity:.55}.pbar .big{position:relative;line-height:1}
+button:disabled{opacity:.35}
+</style></head><body>
+<div id="m"></div><div id="ov"></div>
+<div id="nav"><button onclick="go('home')" id="b-home">&#127968;<small>Sessioni</small></button><button onclick="go('cal')" id="b-cal">&#128197;<small>Calendario</small></button><button onclick="go('info')" id="b-info">&#8505;&#65039;<small>Info</small></button><button onclick="go('set')" id="b-set">&#9881;&#65039;<small>Impostazioni</small></button></div>
+<script>
+const VER="1.0.26";
+const MESI=["Gennaio","Febbraio","Marzo","Aprile","Maggio","Giugno","Luglio","Agosto","Settembre","Ottobre","Novembre","Dicembre"];
+let v="home",ei=0,armed=null,P=null,iv=null,note="";
+const now=new Date();let cy=now.getFullYear(),cm=now.getMonth(),sd=null;
+function def(){return{log:{},sessions:[{name:"Allenamento base",exercises:[
+{name:"Squat",cycles:3,phases:[{n:"Lavoro",c:"#2f9e44",s:20,a:true},{n:"Riposo",c:"#e8590c",s:10,a:false}]},
+{name:"Flessioni",cycles:2,phases:[{n:"Su",c:"#1971c2",s:5,a:true},{n:"Gi\u00f9",c:"#9c36b5",s:5,a:true},{n:"Pausa",c:"#e8590c",s:15,a:true}]}]}]}}
+function load(){try{const j=localStorage.getItem("ft");if(j)return JSON.parse(j)}catch(e){}return def()}
+let S=load();
+function save(){try{localStorage.setItem("ft",JSON.stringify(S))}catch(e){}}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fd=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+function TTS(){try{return window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.Voce}catch(e){}}
+function webSpeak(t){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang="it-IT";speechSynthesis.speak(u)}catch(e){}}
+function speak(t){const T=TTS();if(!T){webSpeak(t);return}
+ T.speak({text:t}).catch(()=>webSpeak(t))}
+function go(x){stop();v=x;note="";armed=null;render()}
+function stop(){clearInterval(iv);clearInterval(tv);P=null;try{speechSynthesis.cancel()}catch(e){}try{TTS().stop()}catch(e){}}
+const E=()=>S.sessions[ei];
+function render(){
+ const m=document.getElementById("m");
+ document.getElementById("nav").style.display=(v=="play")?"none":"flex";
+ ["home","cal","info","set"].forEach(k=>document.getElementById("b-"+k).className=(v==k||(v=="edit"&&k=="home"))?"on":"");
+ m.innerHTML=v=="home"?home():v=="edit"?edit():v=="cal"?cal():v=="set"?sets():v=="info"?info():"";
+ if(v=="play")drawPlay();
+}
+function totSec(s){let t=0;s.exercises.forEach(x=>{let q=0;x.phases.forEach(f=>q+=f.s);t+=q*x.cycles});return t}
+function fmtT(t){const m=Math.floor(t/60),r=t%60;if(!m)return r+" s";return m+" min"+(r?" "+r+" s":"")}
+function ent(x){if(typeof x=="string"){const q=S.sessions.find(z=>z.name==x);return{n:x,t:q?totSec(q):0}}return x}
+const COL=["#2f9e44","#e8590c","#1971c2","#9c36b5","#c92a2a"];
+function home(){
+ const dt=new Date().toLocaleDateString("it-IT",{weekday:"long",day:"numeric",month:"long"});
+ return `<h1 style="font-size:28px;margin:4px 0 0">Oggi</h1><div class="mut" style="margin-bottom:8px">${dt}</div>`+S.sessions.map((s,i)=>{const c=COL[i%COL.length];return `<div class="card" style="border-left:6px solid ${c}"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><div><b style="font-size:18px">${esc(s.name)}</b><div class="mut">${s.exercises.length} esercizi \u00b7 ${fmtT(totSec(s))}</div></div><button class="go" style="background:${c}" onclick="play(${i})">\u25b6</button></div><div class="row"><button onclick="ed(${i})">Modifica</button><button onclick="dup(${i})">Duplica</button><button onclick="delS(${i})">${armed=="s"+i?"Sicuro?":"\u2715"}</button></div></div>`}).join("")+`<div style="height:90px"></div><div class="bar2"><button class="fab" onclick="addS()">+</button><button class="red ex" onclick="askExit()">Esci</button></div>`;
+}
+function dup(i){const c=JSON.parse(JSON.stringify(S.sessions[i]));c.name+=" (copia)";S.sessions.splice(i+1,0,c);save();render()}
+function addS(){S.sessions.push({name:"Nuova sessione",exercises:[]});save();ed(S.sessions.length-1)}
+function delS(i){if(armed=="s"+i){S.sessions.splice(i,1);armed=null;save()}else armed="s"+i;render()}
+function ed(i){ei=i;v="edit";render()}
+function edit(){
+ const s=E();
+ return `<h1>Modifica sessione</h1><input type="text" value="${esc(s.name)}" onchange="E().name=this.value;save()">`+
+ s.exercises.map((x,xi)=>`<div class="card"><div class="mut">Esercizio ${xi+1}</div>
+ <input type="text" value="${esc(x.name)}" placeholder="Nome esercizio" onchange="E().exercises[${xi}].name=this.value;save()">
+ <div class="row"><span>Cicli</span><input type="number" min="1" value="${x.cycles}" onchange="E().exercises[${xi}].cycles=Math.max(1,+this.value||1);save()"></div>
+ <h3>Fasi di ogni ciclo</h3>
+ ${x.phases.map((p,pi)=>`<div class="ph"><input type="text" value="${esc(p.n)}" onchange="E().exercises[${xi}].phases[${pi}].n=this.value;save()"><input type="color" value="${p.c}" onchange="E().exercises[${xi}].phases[${pi}].c=this.value;save()"><input type="number" min="1" value="${p.s}" onchange="E().exercises[${xi}].phases[${pi}].s=Math.max(1,+this.value||1);save()"><span class="mut">sec</span><label class="mut"><input type="checkbox" ${p.a?"checked":""} onchange="E().exercises[${xi}].phases[${pi}].a=this.checked;save()"> auto</label><button onclick="E().exercises[${xi}].phases.splice(${pi},1);save();render()">\u2715</button></div>`).join("")}
+ <div class="row"><button onclick="E().exercises[${xi}].phases.push({n:'Fase',c:'#1971c2',s:10,a:true});save();render()">+ Fase</button><button onclick="delX(${xi})">${armed=="x"+xi?"Sicuro?":"Elimina esercizio"}</button></div></div>`).join("")+
+ `<div class="row"><button onclick="E().exercises.push({name:'Nuovo esercizio',cycles:3,phases:[{n:'Lavoro',c:'#2f9e44',s:20,a:true},{n:'Riposo',c:'#e8590c',s:10,a:true}]});save();render()">+ Esercizio</button><button class="pri" onclick="go('home')">Fatto</button></div><p class="mut">\u201cauto\u201d = passa da solo alla fase successiva. Se disattivato, aspetta CONTINUA.</p>`;
+}
+function delX(i){if(armed=="x"+i){E().exercises.splice(i,1);armed=null;save()}else armed="x"+i;render()}
+/* PLAYER */
+let tv=null;
+function clk(t){return String(Math.floor(t/60)).padStart(2,"0")+":"+String(t%60).padStart(2,"0")}
+function tickT(){const e=document.getElementById("tt");if(e&&P&&P.t0)e.textContent=clk(Math.floor((Date.now()-P.t0)/1000))}
+function play(i){const s=S.sessions[i];if(!s.exercises.length)return;P={s,xi:0,ci:0,pi:0,st:"ready",t0:Date.now()};v="play";clearInterval(tv);tv=setInterval(tickT,1000);try{navigator.wakeLock.request("screen")}catch(e){}announce();render()}
+function announce(){speak("Prossimo esercizio: "+P.s.exercises[P.xi].name)}
+function ph(){return P.s.exercises[P.xi].phases[P.pi]}
+function beginPhase(){const p=ph();P.st="run";P.end=Date.now()+p.s*1000;clearInterval(iv);iv=setInterval(tick,200);speak(p.n);drawPlay()}
+function tick(){const l=Math.ceil((P.end-Date.now())/1000);const el=document.getElementById("sec");if(el)el.textContent=Math.max(l,0);const b=document.getElementById("bar");if(b)b.style.width=Math.max(0,Math.min(100,(P.end-Date.now())/(ph().s*10)))+"%";if(l<=0){clearInterval(iv);endPhase()}}
+function endPhase(){
+ const auto=ph().a;P.pi++;
+ const x=P.s.exercises[P.xi];
+ if(P.pi>=x.phases.length){P.lastC={xi:P.xi,ci:P.ci};P.pi=0;P.ci++}
+ if(P.ci>=x.cycles){P.xi++;P.ci=0;P.pi=0;
+  if(P.xi>=P.s.exercises.length){finish();return}
+  P.st="ready";announce();drawPlay();return}
+ if(auto)beginPhase();else{P.st="wait";speak("Premi continua");drawPlay()}
+}
+function finish(){clearInterval(tv);P.tot=Math.round((Date.now()-P.t0)/1000);const d=fd(new Date());(S.log[d]=S.log[d]||[]).push({n:P.s.name,t:P.tot});save();P.st="done";speak("Sessione completata");drawPlay()}
+function cont(){if(P.st=="ready")speak("Inizio "+P.s.exercises[P.xi].name);beginPhase()}
+function rip(){if(!P||!P.lastC)return;clearInterval(iv);P.xi=P.lastC.xi;P.ci=P.lastC.ci;P.pi=0;beginPhase()}
+function skip(){clearInterval(iv);P.xi++;P.ci=0;P.pi=0;if(P.xi>=P.s.exercises.length){finish();return}P.st="ready";announce();drawPlay()}
+function nextTxt(){const x=P.s.exercises[P.xi];let n=null;if(P.pi+1<x.phases.length)n=x.phases[P.pi+1];else if(P.ci+1<x.cycles)n=x.phases[0];return n?" \u00b7 poi "+esc(n.n)+" "+n.s+" s":" \u00b7 ultima fase"}
+function drawPlay(){
+ const m=document.getElementById("m");const x=P.s.exercises[P.xi]||{};
+ let bg="#111",h="",bc="#444",top="",bot="";
+ if(P.st=="ready"){h=`<div class="mut">Esercizio ${P.xi+1} di ${P.s.exercises.length}</div><h1 style="font-size:42px;margin:0">${esc(x.name)}</h1><button class="cont" onclick="cont()">CONTINUA</button>`}
+ else if(P.st=="done"){bg="#2f9e44";h=`<h1>\u2714 Sessione completata</h1><div style="font-size:28px">Tempo totale ${clk(P.tot)}</div><button onclick="go('home')">Chiudi</button>`}
+ else{const p=ph();bc=p.c;
+  const info=`<b style="font-size:24px">${esc(x.name)}</b><div class="mut" style="font-size:26px;font-weight:600">Ciclo ${P.ci+1} di ${x.cycles}${P.st=="run"?nextTxt():""}</div>`;
+  if(P.st=="run")h=`<span class="chip" style="background:${p.c}">${esc(p.n)}</span><div class="pbar" style="border-color:${p.c}"><div id="bar" style="background:${p.c}"></div><div class="big" id="sec">${Math.ceil((P.end-Date.now())/1000)}</div></div>${info}`;
+  else h=`<span class="chip" style="background:${p.c}">Prossima: ${esc(p.n)}</span>${info}<button class="cont" onclick="cont()">CONTINUA</button>`}
+ if(P.st!="done"){
+  top=`<div class="top"><div class="tt">Tempo totale <b id="tt">${clk(Math.floor((Date.now()-P.t0)/1000))}</b></div></div>`;
+  bot=`<div class="bot"><button class="red sm" onclick="go('home')">Stop</button><button class="red sm" ${P.lastC?"":"disabled"} onclick="rip()">Ripeti ciclo</button><button class="red sm" onclick="skip()">Salta</button></div>`}
+ m.innerHTML=`<div class="play" style="background:${bg}">${top}<div class="mid">${h}</div>${bot}</div>`;
+}
+/* CALENDARIO */
+function cal(){
+ const off=(new Date(cy,cm,1).getDay()+6)%7,n=new Date(cy,cm+1,0).getDate();
+ let c=["L","M","M","G","V","S","D"].map(d=>`<div class="mut">${d}</div>`).join("")+"<div></div>".repeat(off);
+ for(let d=1;d<=n;d++){const k=cy+"-"+String(cm+1).padStart(2,"0")+"-"+String(d).padStart(2,"0");const l=S.log[k];
+  c+=`<div class="d ${l?"has":""} ${sd==k?"sel":""}" onclick="sd='${k}';render()">${d}${l&&l.length>1?"<sup>"+l.length+"</sup>":""}</div>`}
+ const l=sd&&S.log[sd];
+ return calTools(`<h1>Calendario</h1><div class="row" style="justify-content:space-between"><button onclick="cm--;if(cm<0){cm=11;cy--}render()">\u2039</button><b>${MESI[cm]} ${cy}</b><button onclick="cm++;if(cm>11){cm=0;cy++}render()">\u203a</button></div><div class="cal" style="margin-top:10px">${c}</div>`+(sd?`<div class="card"><b>${sd}</b>${l?l.map(x=>{const o=ent(x);return `<div>\u2714 ${esc(o.n)}${o.t?" \u00b7 "+fmtT(o.t):""}</div>`}).join("")+`<div class="mut" style="margin-top:6px">Totale del giorno: ${fmtT(l.reduce((a,x)=>a+ent(x).t,0))}</div>`:'<div class="mut">Nessuna sessione</div>'}</div>`:""));
+}
+function calTools(top){return top+`<div class="card"><b>Calendario</b><div class="mut">Salva o carica solo il calendario delle sessioni svolte. L\u2019importazione aggiunge i giorni al calendario esistente senza cancellare nulla.</div><div class="row"><button class="pri" onclick="espCal()">Esporta calendario in file</button><button onclick="document.getElementById('fc').click()">Importa calendario da file</button></div><input type="file" id="fc" style="display:none" onchange="impCal(this)"><div class="mut">${note}</div></div>`}
+function espCal(){const d=JSON.stringify({calendario:S.log});const nm="fittimer-calendario-"+fd(new Date())+".json";const B=BK();
+ if(B){B.save({name:nm,data:d}).then(()=>{note="Calendario esportato";render()}).catch(()=>{note="Esportazione annullata";render()});return}
+ try{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([d],{type:"application/json"}));a.download=nm;document.body.appendChild(a);a.click();a.remove()}catch(e){}}
+function impCal(el){const f=el.files&&el.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const o=JSON.parse(r.result);const L=o.calendario||o.log;if(!L||typeof L!="object")throw 0;let n=0;Object.keys(L).forEach(k=>{const a=S.log[k]=S.log[k]||[];(L[k]||[]).forEach(e=>{if(!a.some(z=>JSON.stringify(z)==JSON.stringify(e))){a.push(e);n++}})});save();note="Calendario importato: "+n+" sessioni aggiunte"}catch(e){note="File non valido"}render()};r.readAsText(f)}
+let mod=null;
+function ask(t,y,fn){mod={t,y,fn};drawMod()}
+function drawMod(){const o=document.getElementById("ov");o.innerHTML=mod?`<div class="ov"><div class="dlg"><div style="font-size:20px;margin-bottom:14px">${esc(mod.t)}</div><div class="row" style="justify-content:center"><button class="red" onclick="mdY()">${esc(mod.y)}</button><button onclick="mdN()">Annulla</button></div></div></div>`:""}
+function mdY(){const f=mod.fn;mod=null;drawMod();f()}
+function mdN(){mod=null;drawMod()}
+function askExit(){ask("Vuoi uscire da FitTimer?","Esci",doExit)}
+function doExit(){const B=BK();if(B&&B.exit)B.exit().catch(()=>{})}
+window.onBack=function(){if(mod){mdN();return}if(v=="play"){ask("Interrompere la sessione?","Interrompi",()=>go("home"));return}if(v!="home"){go("home");return}askExit()};
+document.addEventListener("keydown",e=>{if(e.key=="Escape")window.onBack()});
+function info(){return `<h1>Aiuto</h1><div class="card"><b>Creare una sessione</b><div>In Sessioni premi +. Aggiungi gli esercizi, il numero di cicli e le fasi di ogni ciclo con nome, colore e secondi.</div></div><div class="card"><b>Fase automatica</b><div>Con “auto” attivo, finita la fase si passa da sola alla successiva. Se è disattivato, l’app aspetta CONTINUA.</div></div><div class="card"><b>Durante l’allenamento</b><div>Premi CONTINUA per iniziare ogni esercizio. Ripeti ciclo rifà l’ultimo ciclo completato, Salta passa all’esercizio successivo, Stop chiude la sessione senza salvarla.</div></div><div class="card"><b>Calendario</b><div>Le sessioni completate compaiono nel giorno in cui le hai fatte. Tocca un giorno per vedere i dettagli.</div></div><div class="card"><b>Salvare i dati</b><div>In Impostazioni usa Esporta prima di disinstallare l’app o cambiare telefono. Importa sostituisce sessioni e calendario con quelli del file. Dal Calendario, invece, l’importazione aggiunge i giorni senza cancellare.</div></div><div class="card"><b>Voce</b><div>Se non senti gli avvisi, alza il volume multimediale e premi Prova voce in Impostazioni.</div></div>`}
+/* IMPOSTAZIONI */
+function BK(){try{return window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.Backup}catch(e){}}
+function sets(){
+ return `<h1>Impostazioni</h1><div class="card"><b>Versione ${VER}</b><div class="mut">Gli aggiornamenti arrivano installando il nuovo APK da GitHub.</div></div>
+ <div class="card"><b>Configurazione</b><div class="mut">Le modifiche si salvano da sole. Puoi salvare o caricare sessioni e calendario in un file oppure come testo.</div>
+ <div class="row"><button class="pri" onclick="esporta()">Esporta in file</button><button onclick="document.getElementById('fi').click()">Importa da file</button></div>
+ <input type="file" id="fi" style="display:none" onchange="impF(this)">
+ <textarea id="js" rows="5" style="margin-top:10px" placeholder="Per importare da testo: incolla qui la configurazione e premi Importa da testo"></textarea>
+ <div class="row"><button onclick="expT()">Esporta come testo</button><button onclick="impT()">Importa da testo</button><button onclick="rst()">${armed=="r"?"Confermi azzeramento?":"Azzera"}</button></div><div class="mut" id="nt">${note}</div></div>
+ <div class="card"><button onclick="speak('Prova della voce')">\ud83d\udd0a Prova voce</button><div class="mut">L\u2019app usa la sintesi vocale del telefono, in italiano.</div></div>`;
+}
+function esporta(){const d=JSON.stringify(S);const nm="fittimer-"+fd(new Date())+".json";const B=BK();
+ if(B){B.save({name:nm,data:d}).then(()=>{note="Esportato";render()}).catch(()=>{note="Esportazione annullata";render()});return}
+ const t=document.getElementById("js");if(t)t.value=d;
+ try{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([d],{type:"application/json"}));a.download=nm;document.body.appendChild(a);a.click();a.remove()}catch(e){}}
+function applyCfg(t){try{const o=JSON.parse(t);if(!Array.isArray(o.sessions))throw 0;o.log=o.log||{};S=o;save();note="Importato"}catch(e){note="Testo o file non valido"}render()}
+function impF(el){const f=el.files&&el.files[0];if(!f)return;const r=new FileReader();r.onload=()=>applyCfg(r.result);r.readAsText(f)}
+function impT(){applyCfg(document.getElementById("js").value)}
+function expT(){const d=JSON.stringify(S);const t=document.getElementById("js");t.value=d;t.select();try{navigator.clipboard.writeText(d)}catch(e){}document.getElementById("nt").textContent="Testo pronto: copialo (tienilo premuto sul testo) per salvarlo."}
+function rst(){if(armed=="r"){S=def();save();armed=null;note="Azzerato"}else armed="r";render()}
+render();
+</script></body></html>
